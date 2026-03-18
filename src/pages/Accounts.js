@@ -1,16 +1,47 @@
 import * as React from "react";
+import { fetchNumbers } from "../api";
 
 const NOT_ACTIVE = "not_active";
 
 export function Accounts({ accounts = [] }) {
-  const [availableNumbers] = React.useState([
-    "(972) 968-9176",
-    "(972) 798-7308",
-    "(972) 798-7313",
-    "(972) 819-9087",
-    "(214) 306-5754",
-  ]);
+  const [availableNumbers, setAvailableNumbers] = React.useState([]);
   const [numberSelections, setNumberSelections] = React.useState({});
+  const [loading, setLoading] = React.useState(false);
+  const [error, setError] = React.useState(null);
+
+  React.useEffect(() => {
+    let isMounted = true;
+    setLoading(true);
+    setError(null);
+
+    fetchNumbers("active")
+      .then((data) => {
+        if (!isMounted) return;
+
+        const items = Array.isArray(data) ? data : [];
+        const activeNumbers = items
+          .filter((item) => item.is_active !== false)
+          .map((item) => item.number || item.phone_number || item.msisdn)
+          .filter((n) => typeof n === "string" && n.length > 0);
+
+        const unique = Array.from(new Set(activeNumbers));
+        setAvailableNumbers(unique);
+      })
+      .catch((err) => {
+        if (!isMounted) return;
+        console.error(err);
+        setError("Unable to load numbers from server.");
+      })
+      .finally(() => {
+        if (isMounted) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const getSelection = (id) =>
     numberSelections[id] !== undefined ? numberSelections[id] : NOT_ACTIVE;
@@ -31,6 +62,15 @@ export function Accounts({ accounts = [] }) {
       <h1 className="mt-3 text-xl font-semibold text-slate-900">
         Account Details
       </h1>
+
+      {loading && (
+        <p className="mt-2 text-xs text-slate-500">Loading active numbers...</p>
+      )}
+      {error && (
+        <p className="mt-2 text-xs text-red-600">
+          {error}
+        </p>
+      )}
 
       <div className="mt-6 grid gap-6">
         <section className="overflow-hidden rounded-md border border-slate-200 bg-white shadow-sm">
@@ -83,11 +123,17 @@ export function Accounts({ accounts = [] }) {
                           className="w-full max-w-[10rem] rounded border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-800 shadow-sm focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500"
                         >
                           <option value={NOT_ACTIVE}>Not Active</option>
-                          {availableNumbers.map((num) => (
-                            <option key={num} value={num}>
-                              {num}
+                          {availableNumbers.length === 0 ? (
+                            <option value="" disabled>
+                              No active numbers available
                             </option>
-                          ))}
+                          ) : (
+                            availableNumbers.map((num) => (
+                              <option key={num} value={num}>
+                                {num}
+                              </option>
+                            ))
+                          )}
                         </select>
                       </td>
                       <td className="px-3 py-2 align-top text-[11px] text-slate-800">

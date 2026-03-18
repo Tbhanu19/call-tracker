@@ -26,6 +26,9 @@ export function ManageLogin({ entries, setEntries }) {
     const trimmedUsername = form.username.trim();
     const trimmedPassword = form.password.trim();
 
+    const passwordRegex =
+      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^\w\s]).{8,}$/;
+
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!trimmedEmail) {
       setError("Email address is required.");
@@ -43,8 +46,10 @@ export function ManageLogin({ entries, setEntries }) {
       setError("Password is required.");
       return;
     }
-    if (trimmedPassword.length < 8) {
-      setError("Password must be at least 8 characters long.");
+    if (!passwordRegex.test(trimmedPassword)) {
+      setError(
+        "Password must be at least 8 characters and include uppercase, lowercase, number, and special character."
+      );
       return;
     }
     setEntries((prev) => [
@@ -97,6 +102,9 @@ export function ManageLogin({ entries, setEntries }) {
     const pwd = passwordModal.newPassword.trim();
     const confirm = passwordModal.confirmPassword.trim();
 
+    const passwordRegex =
+      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^\w\s]).{8,}$/;
+
     if (!pwd || !confirm) {
       setPasswordModal((prev) => ({
         ...prev,
@@ -104,10 +112,11 @@ export function ManageLogin({ entries, setEntries }) {
       }));
       return;
     }
-    if (pwd.length < 8) {
+    if (!passwordRegex.test(pwd)) {
       setPasswordModal((prev) => ({
         ...prev,
-        error: "Password must be at least 8 characters long.",
+        error:
+          "Password must be at least 8 characters and include uppercase, lowercase, number, and special character.",
       }));
       return;
     }
@@ -223,6 +232,7 @@ export function ManageLogin({ entries, setEntries }) {
                 </label>
                 <input
                   type="email"
+                  autoComplete="off"
                   value={form.email}
                   onChange={(e) => handleChange("email", e.target.value)}
                   className="w-full rounded border border-slate-300 px-2 py-1 text-xs focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500"
@@ -236,6 +246,7 @@ export function ManageLogin({ entries, setEntries }) {
                 </label>
                 <input
                   type="text"
+                  autoComplete="off"
                   value={form.username}
                   onChange={(e) => handleChange("username", e.target.value)}
                   className="w-full rounded border border-slate-300 px-2 py-1 text-xs focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500"
@@ -249,6 +260,7 @@ export function ManageLogin({ entries, setEntries }) {
                 </label>
                 <input
                   type="password"
+                  autoComplete="new-password"
                   value={form.password}
                   onChange={(e) => handleChange("password", e.target.value)}
                   className="w-full rounded border border-slate-300 px-2 py-1 text-xs focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500"

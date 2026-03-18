@@ -1,4 +1,5 @@
 import * as React from "react";
+import { fetchNumbers } from "../api";
 
 const NOT_ACTIVE = "not_active";
 const ADD_MONTHS_OPTIONS = [1, 3, 6, 9, 12];
@@ -19,14 +20,44 @@ function formatExpireDate(isoString) {
 }
 
 export function Numbers({ accounts = [] }) {
-  const [availableNumbers] = React.useState([
-    "(972) 968-9176",
-    "(972) 798-7308",
-    "(972) 798-7313",
-    "(972) 819-9087",
-    "(214) 306-5754",
-  ]);
+  const [availableNumbers, setAvailableNumbers] = React.useState([]);
   const [deviceSelections, setDeviceSelections] = React.useState({});
+  const [loading, setLoading] = React.useState(false);
+  const [error, setError] = React.useState(null);
+
+  React.useEffect(() => {
+    let isMounted = true;
+    setLoading(true);
+    setError(null);
+
+    fetchNumbers()
+      .then((data) => {
+        if (!isMounted) return;
+
+        const items = Array.isArray(data) ? data : [];
+        const activeNumbers = items
+          .filter((item) => item.is_active !== false)
+          .map((item) => item.number || item.phone_number || item.msisdn)
+          .filter((n) => typeof n === "string" && n.length > 0);
+
+        const unique = Array.from(new Set(activeNumbers));
+        setAvailableNumbers(unique);
+      })
+      .catch((err) => {
+        if (!isMounted) return;
+        console.error(err);
+        setError("Unable to load numbers from server.");
+      })
+      .finally(() => {
+        if (isMounted) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const getSelection = (id) =>
     deviceSelections[id]?.number !== undefined
@@ -102,6 +133,15 @@ export function Numbers({ accounts = [] }) {
 
       <h1 className="mt-3 text-xl font-semibold text-slate-900">Numbers</h1>
 
+      {loading && (
+        <p className="mt-2 text-xs text-slate-500">Loading active numbers...</p>
+      )}
+      {error && (
+        <p className="mt-2 text-xs text-red-600">
+          {error}
+        </p>
+      )}
+
       <section className="mt-6 overflow-hidden rounded-md border border-slate-200 bg-white shadow-sm">
         <div className="bg-slate-900 px-4 py-2 text-sm font-semibold text-white">
            Devices
@@ -144,7 +184,7 @@ export function Numbers({ accounts = [] }) {
                       </button>
                       {!device.isPlaceholder && (
                         <div className="mt-0.5 text-[11px] text-slate-500">
-                          magicJackGO
+                          {device.device_name}
                         </div>
                       )}
                     </td>
@@ -161,11 +201,17 @@ export function Numbers({ accounts = [] }) {
                           }`}
                         >
                           <option value={NOT_ACTIVE}>Not Active</option>
-                          {availableNumbers.map((num) => (
-                            <option key={num} value={num}>
-                              {num}
+                          {availableNumbers.length === 0 ? (
+                            <option value="" disabled>
+                              No active numbers available
                             </option>
-                          ))}
+                          ) : (
+                            availableNumbers.map((num) => (
+                              <option key={num} value={num}>
+                                {num}
+                              </option>
+                            ))
+                          )}
                         </select>
                     </td>
                     <td className="px-4 py-3 align-top text-slate-700">

@@ -1,36 +1,5 @@
 import * as React from "react";
-
-const AVAILABLE_NUMBERS = [
-  "(972) 968-9176",
-  "(972) 798-7308",
-  "(972) 798-7313",
-  "(972) 819-9087",
-  "(214) 306-5754",
-];
-
-const SAMPLE_LOGS = [
-  {
-    id: 1,
-    number: "(972) 968-9176",
-    datetime: "2026-03-14T09:15:00",
-    duration: "02:35",
-    direction: "incoming",
-  },
-  {
-    id: 2,
-    number: "(972) 968-9176",
-    datetime: "2026-03-14T08:45:10",
-    duration: "00:45",
-    direction: "outgoing",
-  },
-  {
-    id: 3,
-    number: "(972) 798-7308",
-    datetime: "2026-03-13T17:20:00",
-    duration: "05:12",
-    direction: "incoming",
-  },
-];
+import { fetchCallLogs, fetchNumbers } from "../api";
 
 function formatDateTime(iso) {
   const d = new Date(iso);
@@ -44,13 +13,57 @@ function formatDateTime(iso) {
 }
 
 export function CallLogs() {
-  const [selectedNumber, setSelectedNumber] = React.useState(
-    AVAILABLE_NUMBERS[0] || ""
-  );
+  const [selectedNumber, setSelectedNumber] = React.useState("");
+  const [availableNumbers, setAvailableNumbers] = React.useState([]);
+  const [logs, setLogs] = React.useState([]);
+  const [error, setError] = React.useState(null);
+  const [loading, setLoading] = React.useState(false);
+
+  React.useEffect(() => {
+    let isMounted = true;
+    setLoading(true);
+    setError(null);
+
+    Promise.all([fetchCallLogs(), fetchNumbers("active")])
+      .then(([logsData, numbersData]) => {
+        if (!isMounted) return;
+
+        const safeLogs = Array.isArray(logsData) ? logsData : [];
+        setLogs(safeLogs);
+
+        const activeNumbers = Array.isArray(numbersData)
+          ? numbersData
+              .filter((item) => item.is_active !== false)
+              .map((item) => item.number || item.phone_number || item.msisdn)
+              .filter((n) => typeof n === "string" && n.length > 0)
+          : [];
+
+        const uniqueNumbers = Array.from(new Set(activeNumbers));
+        setAvailableNumbers(uniqueNumbers);
+
+        if (uniqueNumbers.length > 0) {
+          setSelectedNumber(uniqueNumbers[0]);
+        }
+      })
+      .catch((err) => {
+        if (!isMounted) return;
+        console.error(err);
+        setError("Unable to load call logs or numbers from server.");
+      })
+      .finally(() => {
+        if (isMounted) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const logsForNumber = React.useMemo(
-    () => SAMPLE_LOGS.filter((log) => log.number === selectedNumber),
-    [selectedNumber]
+    () => logs.filter((log) => log.number === selectedNumber),
+    [logs, selectedNumber]
   );
 
   return (
@@ -62,6 +75,15 @@ export function CallLogs() {
 
       <h1 className="mt-3 text-xl font-semibold text-slate-900">Call Logs</h1>
 
+      {loading && (
+        <p className="mt-2 text-xs text-slate-500">Loading call logs...</p>
+      )}
+      {error && (
+        <p className="mt-2 text-xs text-red-600">
+          {error}
+        </p>
+      )}
+
       <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <label className="text-xs font-medium text-slate-700">
           Select Number
@@ -72,11 +94,15 @@ export function CallLogs() {
             onChange={(e) => setSelectedNumber(e.target.value)}
             className="w-full appearance-none rounded-md border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 shadow-sm focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500"
           >
-            {AVAILABLE_NUMBERS.map((num) => (
-              <option key={num} value={num}>
-                {num}
-              </option>
-            ))}
+            {availableNumbers.length === 0 ? (
+              <option value="">No numbers available</option>
+            ) : (
+              availableNumbers.map((num) => (
+                <option key={num} value={num}>
+                  {num}
+                </option>
+              ))
+            )}
           </select>
           <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-slate-500 text-xs">
             ▼

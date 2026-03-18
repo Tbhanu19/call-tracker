@@ -6,6 +6,7 @@ import { ManageLogin } from "./pages/ManageLogin";
 import { Accounts } from "./pages/Accounts";
 import { Numbers } from "./pages/Numbers";
 import { CallLogs } from "./pages/CallLogs";
+import { BuyNumbers } from "./pages/BuyNumbers";
 import * as React from "react";
 
 function Dashboard() {
@@ -23,31 +24,34 @@ function App() {
   const [accounts, setAccounts] = React.useState([]);
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-slate-50 flex">
       <Navbar />
-      <Routes>
-        <Route path="/" element={<Navigate to="/accounts" replace />} />
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route
-          path="/numbers"
-          element={<Numbers accounts={accounts} />}
-        />
-        <Route
-          path="/call-forwarding"
-          element={<CallForwarding accounts={accounts} />}
-        />
-        <Route path="/call-logs" element={<CallLogs />} />
-        <Route
-          path="/manage-login"
-          element={
-            <ManageLogin entries={accounts} setEntries={setAccounts} />
-          }
-        />
-        <Route
-          path="/accounts"
-          element={<Accounts accounts={accounts} />}
-        />
-      </Routes>
+      <main className="flex-1">
+        <Routes>
+          <Route path="/" element={<Navigate to="/accounts" replace />} />
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route
+            path="/numbers"
+            element={<Numbers accounts={accounts} />}
+          />
+          <Route
+            path="/call-forwarding"
+            element={<CallForwarding accounts={accounts} />}
+          />
+          <Route path="/call-logs" element={<CallLogs />} />
+          <Route path="/buy-numbers" element={<BuyNumbers />} />
+          <Route
+            path="/manage-login"
+            element={
+              <ManageLogin entries={accounts} setEntries={setAccounts} />
+            }
+          />
+          <Route
+            path="/accounts"
+            element={<Accounts accounts={accounts} />}
+          />
+        </Routes>
+      </main>
     </div>
   );
 }
